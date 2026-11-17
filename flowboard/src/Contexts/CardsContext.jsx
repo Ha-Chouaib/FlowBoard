@@ -84,6 +84,7 @@ export default function CardsListProvider({children}) {
     }
     async function updateTask(card)
     {
+        console.log(card)
     
         const options = {
           method: 'PUT',

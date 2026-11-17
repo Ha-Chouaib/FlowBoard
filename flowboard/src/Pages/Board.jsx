@@ -16,11 +16,8 @@ export default function Board() {
     const filtersKey = "filters";
     const [filters, setFilters] = useState( JSON.parse( localStorage.getItem(filtersKey) ) ?? {priority: "all", member:"all"});
     
-<<<<<<< HEAD
     const { Cards , loadCards: loadTasks,appendNewCard , generateCardsWIthAI,updateTaskStatus} = useContext(CardsListContext);
-=======
-    const { Cards , loadCards,appendNewCard} = useContext(CardsListContext);
->>>>>>> 6ad81f5 (feat: Save selected filters feature done)
+
     const {Members ,loadMembers} = useContext(MembersContext);
     const [searchTerm, setSearchTerm] = useState("");
     const [priorityFilter, setPriorityFilter] = useState(filters.priority);
@@ -41,7 +38,7 @@ export default function Board() {
     useEffect(()=>{
         loadTasks(searchTerm,priorityFilter,memberFilter, setSuccess);
 
-    },[Members,searchTerm,priorityFilter,memberFilter]);
+    },[Members,searchTerm,priorityFilter,memberFilter,Cards]);
 
     filteredCards = Cards;
 
@@ -72,7 +69,7 @@ export default function Board() {
         <DisplayLoadingErrors isSuccess={successObj.success} errorMsg={successObj.errorMsg} retry={retry}/>
         <FilterCards OnSearchTermChanged={setSearchTerm} Filters={filters} OnFiltersChanged={setFilters} filtersKey={filtersKey} OnPriorityFilterChanged={setPriorityFilter}
                     OnMemberFilterChanged={setMemberFilter} />
-<<<<<<< HEAD
+                    
         <DndContext onDragEnd={handleDragEnd}>      
         <div  className="flex flex-row justify-center items-start gap-5 mt-4 flex-wrap">
             
@@ -80,13 +77,7 @@ export default function Board() {
             <ListCards cards = {filteredCards?.filter(c => c.status ==="in-progress" ) } status={"in-progress"}/>
             <ListCards cards = {filteredCards?.filter(c => c.status ==="done" )} status={"done"}/>
           
-=======
-        <div className="flex flex-row justify-center items-start gap-5 mt-4">
 
-            <ListCards cards = {filteredCards?.filter(c => c.status ==="todo" ) } />
-            <ListCards cards = {filteredCards?.filter(c => c.status ==="in-progress" ) }/>
-            <ListCards cards = {filteredCards?.filter(c => c.status ==="done" )}/>
->>>>>>> 6ad81f5 (feat: Save selected filters feature done)
         </div>
         </DndContext>
     </div>
