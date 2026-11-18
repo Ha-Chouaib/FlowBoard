@@ -38,7 +38,7 @@ export default function Board() {
     useEffect(()=>{
         loadTasks(searchTerm,priorityFilter,memberFilter, setSuccess);
 
-    },[Members,searchTerm,priorityFilter,memberFilter,Cards]);
+    },[Members,searchTerm,priorityFilter,memberFilter]);
 
     filteredCards = Cards;
 
