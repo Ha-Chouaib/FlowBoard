@@ -161,7 +161,7 @@ export default function CardsListProvider({children}) {
             },
             data: {
               description: description,
-              apiKey: apiKey,
+              apiKey: process.env.REACT_APP_GEMINI_API_KEY,
               count: tasksCount
             },
             params:{
