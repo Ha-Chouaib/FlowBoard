@@ -1,13 +1,41 @@
 
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import {MembersContext} from '../../Contexts/MembersContext'
 import Swal from 'sweetalert2'
 import { AddNewPanelValidators as validators  } from '../../Utils/validators';
-
-export default function AddNewCard({OnClose, AppendCard}) {
+import { swalConfirm } from '../../Hooks/SwalConfirmation';
+export default function AddNewCard({OnClose, AppendCard, updateCard,cardToUpdate}) {
 
       const {Members} = useContext(MembersContext);
-      
+      const [title , setTitle] = useState("");
+      const [dueDate, setDueDate] = useState("");
+      const [description, setDescription] = useState("");
+      const [priority, setPriority] = useState("low");
+      const [member, setMember] = useState("");
+      const [status, setStatus] = useState("todo");
+      const [Tags, setTags] = useState([]);
+      const [isEditMode, setIsEditMode] = useState(false);
+      const [ModalTitle , setModalTitle] = useState("Add new task")
+
+      useEffect(()=>{
+
+        if(cardToUpdate)
+        {
+        
+          setModalTitle("Update task");
+          setTitle(cardToUpdate.title);
+          setDescription(cardToUpdate.description);
+          setPriority(cardToUpdate.priority);
+          setStatus(cardToUpdate.status);
+          setMember(cardToUpdate.assignee);
+          setTags(cardToUpdate.tags);
+          setDueDate(cardToUpdate.dueDate);
+
+          setIsEditMode(true);
+        }
+      },[cardToUpdate])
+
+     
 
       const currentCard = {
         id: -1,
@@ -22,15 +50,10 @@ export default function AddNewCard({OnClose, AppendCard}) {
         updatedAt: ""
       }
       
-      const [title , setTitle] = useState("");
-      const [dueDate, setDueDate] = useState("");
-      const [description, setDescription] = useState("");
-      const [priority, setPriority] = useState("low");
-      const [member, setMember] = useState("");
-      const [status, setStatus] = useState("todo");
-      const [Tags, setTags] = useState([]);
+      
 
       const appendTag = (tag)=>{
+        if(!tag.trim()) return;
         if(!Tags.includes(tag))
           setTags([...Tags,tag]);
         
@@ -49,10 +72,11 @@ export default function AddNewCard({OnClose, AppendCard}) {
         setTags([]);
         setDueDate("");
       }
+     
 
       function collectData()
       {
-        currentCard.id = -1;
+        
         currentCard.title = title;
         currentCard.description = description;
         currentCard.status = status;
@@ -60,50 +84,53 @@ export default function AddNewCard({OnClose, AppendCard}) {
         currentCard.assignee = member;
         currentCard.dueDate = dueDate;
         currentCard.tags = Tags;
-        currentCard.createdAt =  Date.now().toString() ;
+        if(!isEditMode)
+          currentCard.createdAt =  Date.now().toString() ;
         currentCard.updatedAt =  Date.now().toString() ;
         
       }
-
-      function saveData()
+     
+      
+      function cancelOperation()
+      {
+        OnClose(false);
+      }
+       async function save()
       {
 
-        Swal.fire({
-          title: "Sure to add this task?",
-          showDenyButton: true,
-          showCancelButton: true,
-          confirmButtonText: "Yes",
-          denyButtonText: `No`
-        }).then((result) => {
-          /* Read more about isConfirmed, isDenied below */
-          if (result.isConfirmed)
-            {
-              let errMsg = validators.valideTitle(title) ?? validators.validDueDate(dueDate) ?? validators.validPriority(priority) ?? validators.validMember(member) ?? validators.validStatus(status) ;
+        let isConfirmed =  await swalConfirm(isEditMode ? 'Sure to save updates?' : 'Sure to add this task?');
+        
+        if(isConfirmed)
+        {
+             let errMsg = validators.valideTitle(title) ?? validators.validDueDate(dueDate) ?? validators.validPriority(priority) ?? validators.validMember(member) ?? validators.validStatus(status) ;
               if(errMsg)
               {
                 Swal.fire(errMsg, "", "error");
                 return;
               }
-              collectData();
-              AppendCard(currentCard);
-              Swal.fire("Saved!", "", "success");
-            } 
-          else if (result.isDenied) Swal.fire("Changes are not saved", "", "info");
-        });
-        
-        
-        //...
+                collectData();
+              if(isEditMode)
+              {
+                currentCard.id = cardToUpdate.id;
+                updateCard(currentCard);
+              }else
+              {
+                AppendCard(currentCard);
+                Swal.fire("Saved!", "", "success");
+              }
+        }else
+        {
+            Swal.fire("Changes are not saved", "", "info");
+        }
+
       }
-      function cancelOperation()
-      {
-        OnClose(false);
-      }
+      
   return (
-    <form className='h-[100%] flex flex-col gap-4'>
+    <form  onSubmit={(e)=>{ e.preventDefault()}} className='h-[100%] flex flex-col gap-4'>
         <div className="flex flex-row justify-between items-center ">
             <div className="flex flex-row items-center gap-4">
               <span className="w-[30px] h-[30px] rounded-full bg-[#006aff] flex flex-row items-center justify-center font-bold text-[20px]">+</span>
-               <h3 className="font-black text-[2vw] ">New Card</h3>
+               <h3 className="font-black text-[2vw] ">{ModalTitle}</h3>
             </div>
             <span className="opacity-80 flex flex-row items-center justify-center bg-black rounded-full w-[30px] h-[30px] cursor-pointer
                             shadow-[inset_1px_1px_5px_1px_red]"
@@ -115,13 +142,13 @@ export default function AddNewCard({OnClose, AppendCard}) {
         <div className='flex flex-row justify-between items-center'>
            <label className='flex flex-col gap-1 w-[50%]'>
             <small className='opacity-75'>Title*</small>
-            <input onChange={(e)=>{setTitle(e.currentTarget.value)}} 
+            <input value={title} onChange={(e)=>{setTitle(e.currentTarget.value)} } 
             className='grow outline-none rounded-lg bg-[#0425529f] h-[40px] px-4 border-2 border-[#b4c2d54c]'
             type="text" placeholder="enter the cards title" required maxLength={100} name="cardTitle" />
           </label>
           <label className='flex flex-col gap-1 w-[45%]'>
             <small className='opacity-75'>Due Date</small>
-            <input onChange={(e)=>{setDueDate(e.currentTarget.value)}} 
+            <input value={dueDate} onChange={(e)=>{setDueDate(e.currentTarget.value)}} 
             className='grow outline-none rounded-lg bg-[#0425529f] h-[40px] px-4 border-2 border-[#b4c2d54c]'
             type='date' name='dueDate' />
           </label>
@@ -149,7 +176,7 @@ export default function AddNewCard({OnClose, AppendCard}) {
 
           <label className='flex flex-col gap-1 w-[45%]'>
             <small className='opacity-75'>Description</small>
-            <textarea onChange={(e)=>{setDescription(e.currentTarget.value)}} 
+            <textarea value={description} onChange={(e)=>{setDescription(e.currentTarget.value)}} 
             className='grow outline-none rounded-lg bg-[#0425529f] h-[150px] px-4 border-2 border-[#b4c2d54c]'
             name="description" rows={3}></textarea>
           </label>
@@ -161,7 +188,7 @@ export default function AddNewCard({OnClose, AppendCard}) {
             <label className='flex flex-col items-center'>
 
               <small className='opacity-75 text-[8px]'>Priority</small>
-              <select onChange={(e)=>{setPriority(e.currentTarget.value)}} 
+              <select value={priority} onChange={(e)=>{setPriority(e.currentTarget.value)}} 
               className='grow outline-none rounded-full bg-[#0425529f] h-[40px] px-4 border-[.5px] border-[#b4c2d54c]
                                   shadow-[inset_2px_2px_20px_5px_#0068fa]'
               name="priority" >
@@ -175,7 +202,7 @@ export default function AddNewCard({OnClose, AppendCard}) {
             <label className='flex flex-col items-center'>
 
               <small className='opacity-75 text-[8px]'>Member</small>
-              <select onChange={(e)=>{setMember(e.currentTarget.value)}} 
+              <select value={member} onChange={(e)=>{setMember(e.currentTarget.value)}} 
               className='grow outline-none rounded-full bg-[#0425529f] h-[40px] px-4 border-[.5px] border-[#b4c2d54c]
                                   shadow-[inset_2px_2px_20px_5px_#0068fa]'
               name="priority"
@@ -190,7 +217,7 @@ export default function AddNewCard({OnClose, AppendCard}) {
             <label className='flex flex-col items-center'>
 
               <small className='opacity-75 text-[8px]'>Status</small>
-              <select onChange={(e)=>{setStatus(e.currentTarget.value)}} 
+              <select value={status} onChange={(e)=>{setStatus(e.currentTarget.value)}} 
               className='grow outline-none rounded-full bg-[#0425529f] h-[40px] px-4 border-[.5px] border-[#b4c2d54c]
                                   shadow-[inset_2px_2px_20px_5px_#0068fa]'
               name="priority" >
@@ -209,7 +236,7 @@ export default function AddNewCard({OnClose, AppendCard}) {
           onClick={_ =>{cancelOperation()}}
           className='w-[200px] h-[40px] rounded-lg outline-none border-2 border-[#0068fa] text-[#0068fa]'>Cancel</button>
           <button type='button'
-            onClick={_ => {saveData()}}
+            onClick={_ => {save()}}
            className='w-[200px] h-[40px] rounded-lg outline-none bg-[#0068fa]'>Save</button>
         </div>
     </form>

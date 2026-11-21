@@ -1,88 +1,210 @@
 import React, {createContext, useEffect, useState} from "react";
-import Card from "../Components/Card";
+import axios from 'axios'  
+import { useShowFailureState,useShowPendingState,useShowSuccessState } from "../Hooks/useShowRequestState";
 
 export const CardsListContext = createContext(null);
 
 export default function CardsListProvider({children}) {
 
-    const addedCardsKey = "addedCards";
+    const apiKey =  process.env.REACT_APP_GEMINI_API_KEY;
 
+   
+  
     const [Cards , setCards] = useState([]);
-    const [addedCards, setAddedCards] =  useState(() => {return JSON.parse(localStorage.getItem(addedCardsKey)) ?? [];});
 
-    
-    useEffect(()=>{
-        localStorage.setItem(
-        addedCardsKey,
-        JSON.stringify(addedCards)
-    );
-    },[addedCards]);
+    const Pending = (msg = "Bringing the data, please wait.")=> useShowPendingState(msg);
+    const Success = (msg = "Data fetched successfully") => useShowSuccessState(msg);
+    const Failure = (error) => useShowFailureState(error);
 
-    function loadCards(searchTerm, priority, member , isRejected)
+    async function loadTasks(searchTerm, priority, member , isRejected)
     {
-        const url = new URL("/cards","https://flowboard-api-virid.vercel.app");
-        const searchTermKey = "title_like";
-        const priorityKey = "priority";
-        const memberKey = "assignee";
+
+        const params = {}
 
         if(searchTerm)
-            url.searchParams.set(searchTermKey,searchTerm);
+            params.title_like = searchTerm;
            
         if(priority && priority !== "all")
-            url.searchParams.set(priorityKey,priority);
+            params.priority = priority;
             
         if(member && member !== "all")
-            url.searchParams.set(memberKey,member);
+            params.assignee = member;
             
 
-        let result = fetch(url.toString(), {headers: {'X-Workspace': 'public'}});
+    
+    const options = {
+      method: 'GET',
+      url: 'https://flowboard-api-virid.vercel.app/cards',
+      params: params,
+      headers: {
+        'X-Workspace': 'public'
+      }
+    }
 
-            result.then( res =>{
-                if(res.ok)
-                {   
-                    isRejected({success:true, errorMsg:""});
-                    return res.json();
-                }else
-                    throw new Error(res.statusText);
+    try {
+        // Pending();
+        const { data } = await axios.request(options)
+        setCards(data);
+        // Success();
+        if(isRejected)
+        isRejected({success:true, errorMsg:""});
 
-            }).then( data =>{
+    } catch (error) {
+        Failure(error);
+        if(isRejected)
+            isRejected({success:false, errorMsg: error});
 
-                
-                let filtredLocalCards = addedCards;
-
-                 
-                
-
-                if(filtredLocalCards.length > 0)
-                {
-                    if(searchTerm)
-                        filtredLocalCards= filtredLocalCards?.filter(c => c.title?.toLocaleLowerCase().includes(searchTerm?.toLocaleLowerCase()))
-                    if(priority && priority !== "all")
-                        filtredLocalCards = filtredLocalCards?.filter(c => c.priority === priority);
-                    if(member && member !== "all")
-                        filtredLocalCards = filtredLocalCards?.filter(c => c.assignee === member);
-
-                    setCards([...data,...filtredLocalCards]);
-                }
-                else
-                    setCards(data);
-                
-            }).catch(e => {
-                isRejected({success:false, errorMsg: e.message});
-                
-            });
+    }
             
     }
     
-    function appendNewCard(card)
+    async function appendNewTask(card)
     {
-        setCards([...Cards,card]);
-        setAddedCards(prev => [...prev,card]);
+
+        const options = {
+          method: 'POST',
+          url: 'https://flowboard-api-virid.vercel.app/cards',
+          headers: {
+            'X-Workspace': 'public',
+            'Content-Type': 'application/json'
+          },
+          data: card,
+          params:{password : "1234"},
+        }
+
+        try {
+            Pending()
+            const { data } = await axios.request(options)
+            Success("Task Added Successfully :)")
+            setCards([...Cards,card])
+        } catch (error) {
+            Failure(error)
+        }
+        
+    }
+    async function updateTask(card)
+    {
+    
+        const options = {
+          method: 'PUT',
+          url: `https://flowboard-api-virid.vercel.app/cards/${card.id}?password=1234`,
+          headers: {
+            'X-Workspace': 'public',
+            'Content-Type': 'application/json',
+          },
+          data: card,
+        }
+
+        try {
+
+        Pending();
+        const { data } = await axios.request(options);
+        loadTasks()
+        Success();
+            
+        } catch (error) {
+          Failure(error)
+        }
     }
 
+    async function deleteTask(id)
+    {
+
+        const options = {
+          method: 'DELETE',
+          url: `https://flowboard-api-virid.vercel.app/cards/${id}?password=1234`,
+          headers: {
+            'X-Workspace': 'public'
+          }
+        }
+
+        try {
+            Pending();
+            const { data } = await axios.request(options)
+            setCards(prev => prev.filter(c => c.id !== id));
+            Success();
+
+        } catch (error) {
+            Failure();
+        }
+    }
+
+    async function getTask(id) {
+        
+
+    const options = {
+      method: 'GET',
+      url: 'https://flowboard-api-virid.vercel.app/cards/'+id,
+      headers: {
+        'X-Workspace': 'public'
+      }
+    }
+
+    try {
+      const { data } = await axios.request(options)
+      return data;
+    } catch (error) {
+      console.error(error)
+      return null;
+    }
+    }
+    async function generateTasksWIthAI(description,tasksCount) {
+        
+        const options = {
+            method: 'POST',
+            url: 'https://flowboard-api-virid.vercel.app/ai/cards',
+            headers: {
+              'X-Workspace': 'public',
+              'Content-Type': 'application/json'
+            },
+            data: {
+              description: description,
+              apiKey: process.env.REACT_APP_GEMINI_API_KEY,
+              count: tasksCount
+            },
+            params:{
+            password:"1234", 
+            },
+            timeout: 30000
+        }
+
+        try {
+            Pending("Generating tasks ongoing ...")
+            const { data } = await axios.request(options)
+            Success("Tasks are generated successfully :)")
+            loadTasks()
+        } catch (error) {
+          
+
+            Failure(error);
+        }
+    }
+    async function updateTaskStatus(taskID,status) {
+     
+      const options = {
+        method: 'PATCH',
+        url: 'https://flowboard-api-virid.vercel.app/cards/'+taskID +"?password=1234",
+        headers: {
+          'X-Workspace': 'public',
+          'Content-Type': 'application/json'
+        },
+        data: {
+          status: status
+        }
+      }
+
+      try {
+        
+        const { data } = await axios.request(options)
+        loadTasks()
+      } catch (error) {
+        Failure("couldn't change task status")
+      }      
+    }
   return (
-    <CardsListContext.Provider value={{Cards , loadCards,appendNewCard}}>
+    <CardsListContext.Provider value={{Cards , loadCards: loadTasks,appendNewCard: appendNewTask,updateCard: updateTask,deleteCard: deleteTask,getCard: getTask, generateCardsWIthAI: generateTasksWIthAI,updateTaskStatus}}>
         {children}
     </CardsListContext.Provider>
   )
 }
+
