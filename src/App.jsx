@@ -7,8 +7,10 @@ import {MembersContextProvider} from './Contexts/MembersContext'
 
 function App() {
   return (
-    <div className="bg-[#080F1E] max-h-screen grid grid-cols-[auto_1fr_1fr] grid-rows-[1fr_1fr_50px] 
-    [grid-template-areas:'sidebar_main_main''sidebar_main_main''sidebar_main_main'] text-[white]
+    <div className="
+    bg-[#080F1E] min-h-screen grid grid-cols-1 grid-rows-[40px_1fr] [grid-template-areas:'sidebar_sidebar''main_main'] 
+    md:grid-cols-[auto_1fr_1fr] md:grid-rows-[1fr_1fr_50px] 
+    md:[grid-template-areas:'sidebar_main_main''sidebar_main_main''sidebar_main_main'] text-[white]
     gap-1">
       <BrowserRouter>
       <MembersContextProvider>

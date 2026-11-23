@@ -71,7 +71,7 @@ export default function Board() {
                     OnMemberFilterChanged={setMemberFilter} />
                     
         <DndContext onDragEnd={handleDragEnd}>      
-        <div  className="flex flex-row justify-center items-start gap-5 mt-4 flex-wrap">
+        <div  className=" mt-4 px-5 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
             
             <ListCards cards = {filteredCards?.filter(c => c.status ==="todo" ) } status={"todo"} />
             <ListCards cards = {filteredCards?.filter(c => c.status ==="in-progress" ) } status={"in-progress"}/>

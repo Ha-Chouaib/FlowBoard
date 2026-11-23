@@ -31,23 +31,19 @@ export default function FilterCards({OnSearchTermChanged, Filters,OnFiltersChang
         OnFiltersChanged({priority:priorityRef.current.value, member: memberRef.current.value});
 
     }
-<<<<<<< HEAD
     const debouncedSearchTerm =  useDebounceCallback( OnSearchTermChanged,600);
-=======
+
   
->>>>>>> 6ad81f5 (feat: Save selected filters feature done)
   return (
     <form className="flex flex-row justify-center items-center gap-[2vw] mt-2">
         <input className="bg-[#18253B] w-[30%] outeline-none border-none h-[40px] rounded-lg px-5" 
             type="text" placeholder="search for card" name="searchTerm" 
             ref={titleRef}
-<<<<<<< HEAD
+
             onInput={(e)=>{
                     debouncedSearchTerm(e.currentTarget.value);
                 }}/>
-=======
-            onInput={(e)=>{OnSearchTermChanged(e.target.value)}}/>
->>>>>>> 6ad81f5 (feat: Save selected filters feature done)
+
 
         <select className="cursor-pointer bg-[#18253B] w-[20%] outeline-none border-none h-[40px] rounded-lg px-5" 
                 value={Filters.priority}

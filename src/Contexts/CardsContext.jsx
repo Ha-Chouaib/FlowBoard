@@ -4,11 +4,7 @@ import { useShowFailureState,useShowPendingState,useShowSuccessState } from "../
 
 export const CardsListContext = createContext(null);
 
-export default function CardsListProvider({children}) {
-
-    const apiKey =  process.env.REACT_APP_GEMINI_API_KEY;
-
-   
+export default function CardsListProvider({children}) {   
   
     const [Cards , setCards] = useState([]);
 
@@ -159,7 +155,7 @@ export default function CardsListProvider({children}) {
             },
             data: {
               description: description,
-              apiKey: process.env.REACT_APP_GEMINI_API_KEY,
+              apiKey:process.env.REACT_APP_GEMINI_API_KEY,
               count: tasksCount
             },
             params:{
@@ -169,6 +165,7 @@ export default function CardsListProvider({children}) {
         }
 
         try {
+          console.log(process.env.REACT_APP_GEMINI_API_KEY,process.env.NODE_ENV)
             Pending("Generating tasks ongoing ...")
             const { data } = await axios.request(options)
             Success("Tasks are generated successfully :)")
